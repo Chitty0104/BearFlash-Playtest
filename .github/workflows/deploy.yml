@@ -46,8 +46,17 @@ jobs:
                           copyfileobj(src, dst)
           PY
           test -f public/index.html
-          test -f public/Build/Playtest.data.unityweb
-          test -f public/Build/Playtest.wasm.unityweb
+          if compgen -G 'public/BuildCompact_*' > /dev/null; then
+            mkdir -p public/StreamingAssets
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.bundle' --dir public/StreamingAssets
+            test -f public/StreamingAssets/referenceui-20261231c.bundle
+            test -f public/StreamingAssets/legacyui-20261231c.bundle
+            find public -path '*/BuildCompact_*/*.data.unityweb' -type f | grep -q .
+            find public -path '*/BuildCompact_*/*.wasm.unityweb' -type f | grep -q .
+          else
+            test -f public/Build/Playtest.data.unityweb
+            test -f public/Build/Playtest.wasm.unityweb
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

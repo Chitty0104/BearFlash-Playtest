@@ -27,8 +27,27 @@ jobs:
         run: |
           mkdir -p public
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'BearFlash-WebGL.zip' --output build.zip
-          unzip -q build.zip -d public
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path, PurePosixPath
+          from shutil import copyfileobj
+          root = Path('public').resolve()
+          with ZipFile('build.zip') as archive:
+              for member in archive.infolist():
+                  relative = PurePosixPath(member.filename.replace(chr(92), '/'))
+                  if relative.is_absolute() or '..' in relative.parts:
+                      raise ValueError('Unsafe path in build archive')
+                  target = root.joinpath(*relative.parts)
+                  if member.is_dir() or member.filename.endswith(chr(92)):
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with archive.open(member) as src, target.open('wb') as dst:
+                          copyfileobj(src, dst)
+          PY
           test -f public/index.html
+          test -f public/Build/Playtest.data.unityweb
+          test -f public/Build/Playtest.wasm.unityweb
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

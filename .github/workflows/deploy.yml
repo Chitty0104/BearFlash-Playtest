@@ -48,7 +48,9 @@ jobs:
           test -f public/index.html
           if compgen -G 'public/BuildCompact_*' > /dev/null || compgen -G 'public/BuildFastHome_*' > /dev/null; then
             mkdir -p public/StreamingAssets
-            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.bundle' --dir public/StreamingAssets
+            BUNDLE_TAG="$RELEASE_TAG"
+            if [[ "$RELEASE_TAG" == "playtest-20261231-core-crunch" ]]; then BUNDLE_TAG="playtest-20261231-fast-home"; fi
+            gh release download "$BUNDLE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.bundle' --dir public/StreamingAssets
             compgen -G 'public/StreamingAssets/referenceui-*.bundle' > /dev/null
             compgen -G 'public/StreamingAssets/legacyui-*.bundle' > /dev/null
             find public -type f -name '*.data.unityweb' | grep -q .

@@ -44,6 +44,19 @@ jobs:
                       target.parent.mkdir(parents=True, exist_ok=True)
                       with archive.open(member) as src, target.open('wb') as dst:
                           copyfileobj(src, dst)
+          # Keep the publisher-facing title screen visible for five seconds after its artwork loads.
+          shell = root / 'fast-home.js'
+          if shell.exists():
+              source = shell.read_text(encoding='utf-8')
+              needle = 'Promise.all(firstAssets.map(preload)).then('
+              replacement = 'const splashHold=preload("Splash.jpg").then(()=>new Promise(resolve=>setTimeout(resolve,5000)));\nPromise.all([...firstAssets.map(preload),splashHold]).then('
+              if needle not in source:
+                  raise ValueError('Expected fast-home launch sequence not found')
+              shell.write_text(source.replace(needle, replacement, 1), encoding='utf-8')
+              index = root / 'index.html'
+              page = index.read_text(encoding='utf-8').replace('src="fast-home.js"', 'src="fast-home.js?v=publisher-splash5"').replace('id="coreStatus"', 'id="coreStatus" hidden').replace('id="splashProgress"', 'id="splashProgress" hidden')
+              page = page.replace('id="coreStatus" hidden hidden', 'id="coreStatus" hidden')
+              index.write_text(page, encoding='utf-8')
           PY
           test -f public/index.html
           if compgen -G 'public/BuildCompact_*' > /dev/null || compgen -G 'public/BuildFastHome_*' > /dev/null; then
